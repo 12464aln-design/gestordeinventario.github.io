@@ -1,0 +1,354 @@
+<!DOCTYPE html>
+<html lang="pt-PT">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>StockFlow | Gestão de Inventário RFID</title>
+<style>
+:root{
+ --bg:#f3f6fb;--surface:#fff;--surface-soft:#f7f9fc;--nav:#17243a;
+ --nav-muted:#aab8ca;--ink:#1d2b3f;--muted:#758399;--line:#e4eaf2;
+ --teal:#0e9f9a;--teal-soft:#e3f7f5;--blue:#4776e6;--blue-soft:#eaf0ff;
+ --purple:#8764d8;--purple-soft:#f0ebff;--orange:#e99a3c;--orange-soft:#fff4e5;
+ --red:#dc6268;--red-soft:#fff0f1;--green:#249b72;--green-soft:#e7f7f0;
+ --radius:16px;--shadow:0 8px 26px rgba(32,54,86,.06);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:Inter,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+button,input,select{font:inherit}
+.app{min-height:100vh;display:grid;grid-template-columns:244px minmax(0,1fr)}
+.sidebar{background:var(--nav);color:white;padding:25px 17px;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh}
+.logo{display:flex;align-items:center;gap:12px;padding:0 8px 30px}
+.logo-mark{width:42px;height:42px;border-radius:13px;background:linear-gradient(145deg,#20c5b7,#4776e6);display:grid;place-items:center;font-size:23px;box-shadow:0 7px 18px #0e9f9a44}
+.logo strong{display:block;font-size:16px;letter-spacing:1.2px}.logo small{display:block;color:var(--nav-muted);font-size:10px;margin-top:3px}
+.nav-label{color:#71839c;text-transform:uppercase;letter-spacing:1.4px;font-size:9px;font-weight:800;padding:12px 12px 8px}
+.nav-link{display:flex;align-items:center;gap:12px;padding:11px 12px;border-radius:10px;color:#bdc9d8;text-decoration:none;font-size:12px;margin:2px 0;transition:.18s}
+.nav-link span{font-size:17px;width:21px;text-align:center}.nav-link:hover,.nav-link.active{background:#263b57;color:#fff}
+.nav-link.active{box-shadow:inset 3px 0 #23c2b5}
+.sidebar-bottom{margin-top:auto;background:#20334d;border:1px solid #314761;border-radius:13px;padding:14px}
+.sidebar-bottom small{color:#9db0c7;font-size:10px}.sidebar-bottom strong{display:block;font-size:12px;margin:5px 0}
+.side-status{display:flex;align-items:center;gap:7px;color:#a8e7d4;font-size:10px}
+.side-dot{width:7px;height:7px;background:#48c69a;border-radius:50%}
+.main{min-width:0}
+.topbar{height:74px;background:var(--surface);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 34px;gap:15px}
+.breadcrumb{font-size:12px;color:var(--muted)}.breadcrumb strong{color:var(--ink);font-weight:700}
+.top-actions{display:flex;align-items:center;gap:12px}.top-date{font-size:11px;color:var(--muted)}
+.user-chip{display:flex;align-items:center;gap:9px;padding:6px 10px 6px 6px;border:1px solid var(--line);border-radius:30px;font-size:11px;font-weight:700}
+.user-avatar{width:29px;height:29px;border-radius:50%;background:var(--teal-soft);color:var(--teal);display:grid;place-items:center;font-size:12px}
+.content{max-width:1550px;margin:auto;padding:28px 34px 42px}
+.welcome{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:24px;flex-wrap:wrap}
+.welcome h1{font-size:25px;letter-spacing:-.7px}.welcome p{color:var(--muted);font-size:12px;margin-top:6px}
+.welcome-tag{background:var(--teal-soft);color:var(--teal);border-radius:30px;padding:8px 13px;font-size:10px;font-weight:800;letter-spacing:.3px}
+.kpis{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:20px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px 19px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kpi-top{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.kpi-label{font-size:10px;color:var(--muted);font-weight:800;text-transform:uppercase;letter-spacing:.7px}
+.kpi-icon{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-size:17px}
+.kpi-value{font-size:29px;font-weight:800;letter-spacing:-1px;margin:10px 0 2px}
+.kpi-sub{font-size:10px;color:var(--muted)}
+.kpi.teal .kpi-icon{background:var(--teal-soft);color:var(--teal)}.kpi.blue .kpi-icon{background:var(--blue-soft);color:var(--blue)}
+.kpi.purple .kpi-icon{background:var(--purple-soft);color:var(--purple)}.kpi.orange .kpi-icon{background:var(--orange-soft);color:var(--orange)}
+.layout-main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(300px,.85fr);gap:18px;margin-bottom:18px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);min-width:0;overflow:hidden}
+.panel-head{padding:17px 19px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.panel-title{font-size:13px;font-weight:800}.panel-sub{font-size:10px;color:var(--muted);margin-top:4px}
+.panel-body{padding:17px 19px}
+.btn{border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:9px;padding:9px 13px;font-size:10px;font-weight:800;cursor:pointer;transition:.18s}
+.btn:hover{background:var(--surface-soft);border-color:#c8d4e3}.btn.primary{background:var(--teal);border-color:var(--teal);color:white}.btn.primary:hover{background:#0b8985}
+.btn.light{background:var(--teal-soft);border-color:transparent;color:var(--teal)}
+.btn.small{padding:6px 9px;font-size:9px}
+.feed{max-height:300px;overflow:auto}
+.feed-item{display:flex;align-items:center;gap:11px;padding:11px 19px;border-bottom:1px solid #edf1f6}
+.feed-item:last-child{border-bottom:0}
+.direction-badge{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;background:var(--teal-soft);color:var(--teal);font-size:17px;flex-shrink:0}
+.feed-info{flex:1;min-width:0}.feed-name{font-size:11px;font-weight:800}.feed-meta{font-size:10px;color:var(--muted);margin-top:3px}
+.feed-time{font-size:10px;color:var(--blue);font-weight:800;white-space:nowrap}
+.scan-area{background:linear-gradient(130deg,#e8f8f6,#eef2ff);border:1px solid #dcefeb;border-radius:13px;padding:15px;margin-bottom:14px}
+.scan-area h3{font-size:12px}.scan-area p{font-size:10px;color:var(--muted);margin:4px 0 11px}
+.scan-row{display:flex;gap:7px}.scan-row input{min-width:0;flex:1;border:1px solid #d6e4e8;border-radius:8px;background:white;padding:9px 10px;font-size:10px;outline:none}
+.scan-row input:focus,.mqtt-form input:focus{border-color:var(--teal);box-shadow:0 0 0 3px #0e9f9a16}
+.mini-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.mini-card{background:var(--surface-soft);border:1px solid var(--line);border-radius:11px;padding:12px}
+.mini-card small{font-size:9px;color:var(--muted);display:block}.mini-card strong{font-size:18px;display:block;margin-top:5px}
+.integration-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin-bottom:18px}
+.integration-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:17px;box-shadow:var(--shadow);min-width:0}
+.integration-card h3{font-size:12px;margin-bottom:10px;display:flex;align-items:center;gap:8px}
+.integration-card p,.integration-card small{font-size:10px;color:var(--muted);line-height:1.6}
+.connection-line{display:flex;align-items:center;gap:8px;font-size:10px;margin:8px 0 12px}
+.connection-dot{width:8px;height:8px;border-radius:50%;background:var(--red)}.connection-dot.online{background:var(--green);box-shadow:0 0 0 4px var(--green-soft)}
+.status-value{font-size:17px;font-weight:800;margin:8px 0 0}
+.mqtt-form{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.mqtt-form label{font-size:9px;color:var(--muted);display:block;margin-bottom:4px}
+.mqtt-form input{width:100%;min-width:0;border:1px solid var(--line);background:var(--surface-soft);border-radius:7px;padding:8px;font-size:10px;color:var(--ink)}
+.mqtt-actions{display:flex;gap:7px;flex-wrap:wrap;margin:10px 0}
+.remote-note{background:#f0f5ff;border-left:3px solid var(--blue);padding:10px;border-radius:0 8px 8px 0;margin-top:10px;font-size:10px;color:#526987;line-height:1.6}
+.notice-list{max-height:140px;overflow:auto;margin-top:8px}.notice{font-size:10px;padding:8px 0;border-bottom:1px solid var(--line);line-height:1.5}.notice strong{color:var(--teal)}.notice time{float:right;color:var(--muted);font-size:9px}
+.inventory{margin-top:18px}
+.toolbar{display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.filters{display:flex;gap:7px;flex-wrap:wrap}
+.filters input,.filters select{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:var(--surface-soft);color:var(--ink);font-size:10px;min-width:0}
+.filters input{width:185px}
+.table-wrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:10px}
+thead th{text-align:left;padding:12px 14px;background:#f7f9fc;color:#8290a4;font-size:9px;text-transform:uppercase;letter-spacing:.7px;border-bottom:1px solid var(--line)}
+tbody td{padding:12px 14px;border-bottom:1px solid #edf1f6}tbody tr:last-child td{border-bottom:0}tbody tr:hover{background:#f8fbff}
+.product-icon{width:30px;height:30px;display:inline-grid;place-items:center;background:var(--blue-soft);border-radius:9px;margin-right:8px;vertical-align:middle;font-size:15px}
+.badge-id{font-family:Consolas,monospace;font-size:9px;background:#f0f4f9;color:#52647d;padding:4px 7px;border-radius:6px}
+.tag{display:inline-block;padding:4px 8px;border-radius:30px;font-size:9px;font-weight:800}
+.tag-ok{background:var(--green-soft);color:var(--green)}.tag-low{background:var(--orange-soft);color:#bd791c}.tag-out{background:var(--red-soft);color:var(--red)}
+.table-foot{display:flex;justify-content:space-between;gap:10px;padding:12px 15px;border-top:1px solid var(--line);color:var(--muted);font-size:9px}
+.empty{padding:24px;text-align:center;color:var(--muted);font-size:11px}
+.architecture{display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.node{flex:1;min-width:80px;text-align:center;padding:11px 6px;background:var(--surface-soft);border:1px solid var(--line);border-radius:10px}
+.n-icon{font-size:19px}.n-title{font-size:9px;font-weight:800;margin-top:5px}.n-sub{font-size:8px;color:var(--muted)}
+.arrow{color:var(--teal);font-weight:900}
+.rules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:13px}
+.rule{background:var(--surface-soft);border-radius:8px;padding:9px;font-size:9px}.rule span{display:block;color:var(--muted);margin-bottom:3px}.rule strong{font-size:10px}
+.toast{position:fixed;right:24px;bottom:24px;background:var(--nav);color:#fff;padding:12px 16px;border-radius:10px;box-shadow:0 10px 30px #17243a30;font-size:11px;opacity:0;transform:translateY(8px);transition:.2s;pointer-events:none;z-index:200}
+.toast.show{opacity:1;transform:translateY(0)}
+footer{text-align:center;color:var(--muted);font-size:9px;padding:24px 0 5px}
+@media(max-width:1100px){.app{grid-template-columns:205px minmax(0,1fr)}.content{padding:24px 20px}.topbar{padding:0 20px}.kpis{grid-template-columns:repeat(2,1fr)}.layout-main{grid-template-columns:1fr}.integration-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:700px){.app{display:block}.sidebar{position:relative;height:auto;min-height:0;padding:13px;display:block}.logo{padding:0 5px 12px}.nav-label,.sidebar-bottom{display:none}.nav-link{display:inline-flex;padding:8px 10px;margin:2px;font-size:10px}.topbar{height:58px;padding:0 15px}.top-date{display:none}.content{padding:20px 13px}.welcome h1{font-size:21px}.kpis{gap:9px}.kpi{padding:13px}.kpi-value{font-size:24px}.integration-grid{grid-template-columns:1fr}.toolbar,.filters{width:100%}.filters input,.filters select{flex:1;width:auto}.panel-head{padding:14px}.panel-body{padding:14px}.table-foot{flex-direction:column}.architecture{gap:4px}.node{min-width:65px}}
+</style>
+</head>
+<body>
+<div class="app">
+<aside class="sidebar">
+ <div class="logo"><div class="logo-mark">⌁</div><div><strong>STOCKFLOW</strong><small>RFID INVENTORY SYSTEM</small></div></div>
+ <div class="nav-label">Menu principal</div>
+ <a class="nav-link active" href="#overview"><span>▦</span> Visão geral</a>
+ <a class="nav-link" href="#inventory"><span>▤</span> Inventário</a>
+ <a class="nav-link" href="#readers"><span>⌁</span> Leitor RFID</a>
+ <div class="nav-label">Sistema</div>
+ <a class="nav-link" href="#monitoring"><span>◉</span> Monitorização</a>
+ <a class="nav-link" href="#activity"><span>◷</span> Atividade recente</a>
+ <div class="sidebar-bottom"><small>ESTADO DA PLATAFORMA</small><strong>Gestão de inventário</strong><div class="side-status"><i class="side-dot"></i> Interface operacional</div></div>
+</aside>
+<div class="main">
+ <div class="topbar"><div class="breadcrumb">StockFlow <span style="color:#b6c1d0">/</span> <strong>Visão geral</strong></div><div class="top-actions"><span class="top-date" id="todayLabel">Painel de controlo</span><div class="user-chip"><span class="user-avatar">RF</span> Administrador</div></div></div>
+ <main class="content" id="overview">
+  <section class="welcome"><div><h1>Visão geral do inventário</h1><p>Acompanha os artigos, as etiquetas RFID e os movimentos de stock num único local.</p></div><div class="welcome-tag">● SISTEMA DE INVENTÁRIO</div></section>
+  <section class="kpis">
+   <div class="kpi teal"><div class="kpi-top"><span class="kpi-label">Artigos registados</span><span class="kpi-icon">▤</span></div><div class="kpi-value" id="totalProducts">0</div><div class="kpi-sub">Referências no inventário</div></div>
+   <div class="kpi blue"><div class="kpi-top"><span class="kpi-label">Unidades em stock</span><span class="kpi-icon">▦</span></div><div class="kpi-value" id="totalUnits">0</div><div class="kpi-sub">Quantidade total registada</div></div>
+   <div class="kpi purple"><div class="kpi-top"><span class="kpi-label">Etiquetas RFID</span><span class="kpi-icon">⌁</span></div><div class="kpi-value" id="taggedCount">0</div><div class="kpi-sub">Artigos identificados</div></div>
+   <div class="kpi orange"><div class="kpi-top"><span class="kpi-label">Stock a repor</span><span class="kpi-icon">!</span></div><div class="kpi-value" id="lowCount">0</div><div class="kpi-sub">Stock baixo ou esgotado</div></div>
+  </section>
+
+  <section class="layout-main">
+   <div class="panel" id="activity">
+    <div class="panel-head"><div><div class="panel-title">Movimentos RFID recentes</div><div class="panel-sub">Últimas etiquetas identificadas pelo sistema</div></div><button class="btn light" id="btnSim">＋ Simular leitura</button></div>
+    <div class="feed" id="feed"></div>
+   </div>
+   <div class="panel" id="readers">
+    <div class="panel-head"><div><div class="panel-title">Leitor RFID</div><div class="panel-sub">Teste de identificação de artigos</div></div><span class="welcome-tag">RFID UHF</span></div>
+    <div class="panel-body">
+     <div class="scan-area"><h3>Registar leitura de etiqueta</h3><p>Introduz o código EPC ou a referência do artigo para simular uma leitura.</p><div class="scan-row"><input id="scanInput" placeholder="Ex.: E200-001"><button class="btn primary" onclick="scanTag(document.getElementById('scanInput').value)">Ler</button></div></div>
+     <div class="mini-grid"><div class="mini-card"><small>Identificação</small><strong>Por EPC</strong></div><div class="mini-card"><small>Registo</small><strong>Imediato</strong></div></div>
+    </div>
+   </div>
+  </section>
+
+  <section class="integration-grid" id="monitoring">
+   <div class="integration-card">
+    <h3>📡 Monitorização MQTT</h3><div class="connection-line"><span class="connection-dot" id="mqttDot"></span><strong id="mqttState">Desligado</strong></div>
+    <div class="mini-grid"><div class="mini-card"><small>CPU</small><strong id="piCpu">--</strong></div><div class="mini-card"><small>Disco</small><strong id="piDisk">--</strong></div></div>
+    <div class="status-value" id="piUptime">--</div><small>Tempo ligado do Raspberry Pi</small>
+    <div class="mqtt-form">
+     <div><label for="mqttHost">IP / endereço do broker</label><input id="mqttHost" placeholder="192.168.1.100"></div>
+     <div><label for="mqttPort">Porta WebSocket</label><input id="mqttPort" type="number" value="9001"></div>
+     <div><label for="mqttUser">Utilizador</label><input id="mqttUser" autocomplete="username"></div>
+     <div><label for="mqttPass">Palavra-passe</label><input id="mqttPass" type="password" autocomplete="current-password"></div>
+    </div>
+    <div class="mqtt-actions"><button class="btn primary" id="mqttConnect">Ligar MQTT</button><button class="btn" id="mqttDisconnect">Desligar</button></div><small id="mqttHelp">Configura o endereço do Raspberry Pi para ligar ao broker.</small>
+   </div>
+   <div class="integration-card">
+    <h3>🔐 Acesso remoto SSH</h3><div class="status-value">Terminal seguro</div><p>Permite administrar o Raspberry Pi a partir do computador.</p>
+    <div class="remote-note">No PowerShell utiliza:<br><code>ssh utilizador@IP_DO_RASPBERRY</code><br>Substitui pelos dados do teu equipamento.</div><small>O SSH é executado no computador, não diretamente no navegador.</small>
+   </div>
+   <div class="integration-card">
+    <h3>⚙️ Automatização e alertas</h3><div class="connection-line"><span class="connection-dot" id="autoDot"></span><strong id="autoState">À espera do Raspberry Pi</strong></div>
+    <p>O sistema pode verificar o estado dos serviços e acompanhar os eventos de leitura RFID.</p>
+    <div class="remote-note">Verificações: broker MQTT, disponibilidade do Raspberry Pi, armazenamento e eventos de inventário.</div>
+    <div class="status-value" id="noticeCount">0</div><small>Notificações recebidas nesta sessão</small>
+    <div class="notice-list" id="noticeList"><div class="notice">À espera de notificações...</div></div>
+   </div>
+  </section>
+
+  <section class="panel inventory" id="inventory">
+   <div class="panel-head"><div><div class="panel-title">Inventário de artigos</div><div class="panel-sub">Consulta, pesquisa e atualização das quantidades disponíveis</div></div>
+    <div class="toolbar"><div class="filters"><input id="searchInput" placeholder="Pesquisar artigo, SKU ou EPC..." oninput="renderTable()"><select id="statusFilter" onchange="renderTable()"><option value="all">Todos os estados</option><option value="ok">Stock normal</option><option value="low">Stock baixo</option><option value="out">Sem stock</option></select></div><button class="btn" onclick="exportCSV()">Exportar CSV</button><button class="btn primary" onclick="openAdd()">＋ Novo artigo</button></div>
+   </div>
+   <div class="table-wrap"><table><thead><tr><th>Artigo</th><th>Referência</th><th>Etiqueta RFID / EPC</th><th>Localização</th><th>Quantidade</th><th>Estado</th><th>Última leitura</th><th>Ações</th></tr></thead><tbody id="inventoryRows"></tbody></table><div class="empty" id="emptyState" hidden>Não foram encontrados artigos.</div></div>
+   <div class="table-foot"><span id="rowCount">0 artigos</span><span>Dados guardados neste navegador</span></div>
+  </section>
+
+  <section class="panel" style="margin-top:18px">
+   <div class="panel-head"><div><div class="panel-title">Como funciona o sistema</div><div class="panel-sub">Percurso da informação desde a etiqueta até ao inventário</div></div></div>
+   <div class="panel-body">
+    <div class="architecture">
+     <div class="node"><div class="n-icon">🏷️</div><div class="n-title">Etiqueta RFID</div><div class="n-sub">Código EPC</div></div><div class="arrow">→</div>
+     <div class="node"><div class="n-icon">📶</div><div class="n-title">Leitor RFID</div><div class="n-sub">Deteção</div></div><div class="arrow">→</div>
+     <div class="node"><div class="n-icon">🍓</div><div class="n-title">Raspberry Pi</div><div class="n-sub">MQTT</div></div><div class="arrow">→</div>
+     <div class="node"><div class="n-icon">🗄️</div><div class="n-title">Inventário</div><div class="n-sub">Registo de artigos</div></div>
+    </div>
+    <div class="rules"><div class="rule"><span>Stock normal</span><strong>Quantidade superior ao mínimo</strong></div><div class="rule"><span>Stock baixo</span><strong>Quantidade igual ou inferior ao mínimo</strong></div><div class="rule"><span>Sem stock</span><strong>Quantidade igual a zero</strong></div><div class="rule"><span>Histórico</span><strong>Data e hora da leitura</strong></div></div>
+   </div>
+  </section>
+  <footer>STOCKFLOW · Gestão inteligente de inventário com tecnologia RFID · Protótipo</footer>
+ </main>
+</div>
+</div>
+<div class="toast" id="toast" role="status"></div>
+<script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+<script>
+const starter=[
+ {id:1,name:"Portátil Lenovo ThinkPad",sku:"ELE-001",epc:"E200-001",location:"Armazém A · A-01",qty:24,min:8,icon:"💻",last:"Há 2 min"},
+ {id:2,name:"Auscultadores sem fios",sku:"ELE-002",epc:"E200-002",location:"Armazém A · A-03",qty:6,min:10,icon:"🎧",last:"Há 8 min"},
+ {id:3,name:"Monitor 27 polegadas",sku:"ELE-003",epc:"E200-003",location:"Armazém B · B-02",qty:18,min:5,icon:"🖥️",last:"Há 14 min"},
+ {id:4,name:"Teclado mecânico",sku:"ACC-014",epc:"E200-004",location:"Armazém B · B-05",qty:3,min:5,icon:"⌨️",last:"Há 21 min"},
+ {id:5,name:"Rato ergonómico",sku:"ACC-018",epc:"E200-005",location:"Armazém A · A-06",qty:42,min:10,icon:"🖱️",last:"Há 32 min"},
+ {id:6,name:"Dock USB-C",sku:"ACC-022",epc:"E200-006",location:"Armazém C · C-01",qty:0,min:4,icon:"🔌",last:"Há 1 h"}
+];
+function loadProducts(){try{const d=localStorage.getItem("rfid-stock-products");return d?JSON.parse(d):starter.map(p=>({...p}));}catch(e){return starter.map(p=>({...p}));}}
+let products=loadProducts(),feedItems=[],notificationCount=0,mqttClient=null;
+let events=[
+ {title:"Leitura RFID concluída",desc:"Portátil Lenovo ThinkPad · E200-001",time:"Há 2 min"},
+ {title:"Stock abaixo do mínimo",desc:"Auscultadores sem fios · 6 unidades",time:"Há 8 min"},
+ {title:"Inventário atualizado",desc:"Monitor 27 polegadas · Armazém B",time:"Há 14 min"}
+];
+function save(){try{localStorage.setItem("rfid-stock-products",JSON.stringify(products));}catch(e){toast("Não foi possível guardar os dados neste navegador.");}}
+function state(p){return p.qty===0?"out":p.qty<=p.min?"low":"ok";}
+function stateLabel(s){return s==="out"?"Sem stock":s==="low"?"Stock baixo":"Normal";}
+function esc(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function now(){return new Date().toLocaleTimeString("pt-PT");}
+function toast(msg){const t=document.getElementById("toast");t.textContent=msg;t.classList.add("show");setTimeout(()=>t.classList.remove("show"),2600);}
+function renderStats(){
+ document.getElementById("totalProducts").textContent=products.length;
+ document.getElementById("totalUnits").textContent=products.reduce((a,p)=>a+(Number(p.qty)||0),0).toLocaleString("pt-PT");
+ document.getElementById("taggedCount").textContent=products.filter(p=>p.epc).length;
+ document.getElementById("lowCount").textContent=products.filter(p=>p.qty<=p.min).length;
+}
+function renderTable(){
+ const q=document.getElementById("searchInput").value.toLowerCase(),f=document.getElementById("statusFilter").value;
+ const filtered=products.filter(p=>(p.name+" "+p.sku+" "+p.epc+" "+p.location).toLowerCase().includes(q)&&(f==="all"||state(p)===f));
+ document.getElementById("inventoryRows").innerHTML=filtered.map(p=>`<tr>
+ <td><span class="product-icon">${esc(p.icon||"📦")}</span><strong>${esc(p.name)}</strong></td>
+ <td><span class="badge-id">${esc(p.sku)}</span></td><td><span class="badge-id">${esc(p.epc||"—")}</span></td>
+ <td>${esc(p.location)}</td><td><strong>${Number(p.qty)||0}</strong> un.</td>
+ <td><span class="tag tag-${state(p)}">${stateLabel(state(p))}</span></td><td>${esc(p.last||"—")}</td>
+ <td><button class="btn small" onclick="adjustStock(${Number(p.id)})">Editar stock</button></td></tr>`).join("");
+ document.getElementById("emptyState").hidden=filtered.length!==0;
+ document.getElementById("rowCount").textContent=`${filtered.length} de ${products.length} artigos`;
+ renderStats();
+}
+function addFeed(p,detail){
+ feedItems.unshift({name:p.name,epc:p.epc,detail,time:now()});if(feedItems.length>30)feedItems.pop();renderFeed();
+}
+function renderFeed(){
+ document.getElementById("feed").innerHTML=feedItems.map(f=>`<div class="feed-item"><div class="direction-badge badge-in">⌁</div><div class="feed-info"><div class="feed-name">${esc(f.name)}</div><div class="feed-meta">${esc(f.epc)} · ${esc(f.detail)}</div></div><div class="feed-time">${esc(f.time)}</div></div>`).join("")||'<div style="padding:20px;color:var(--muted);text-align:center">A aguardar leituras RFID...</div>';
+}
+function addEvent(title,desc,level="info"){
+ events.unshift({title,desc,time:"Agora"});renderEvents();
+ addNotification(title,desc,level);
+}
+function renderEvents(){
+ /* O histórico é apresentado nas notificações para manter o painel simples. */
+}
+function addNotification(title,message,level="info"){
+ const list=document.getElementById("noticeList");if(notificationCount===0)list.innerHTML="";
+ notificationCount++;document.getElementById("noticeCount").textContent=notificationCount;
+ const item=document.createElement("div");item.className="notice";
+ const strong=document.createElement("strong");strong.textContent=title+" — ";
+ const span=document.createElement("span");span.textContent=message;
+ const time=document.createElement("time");time.textContent=now();
+ item.append(strong,span,time);list.prepend(item);while(list.children.length>8)list.lastElementChild.remove();
+}
+function scanTag(value){
+ const input=document.getElementById("scanInput");
+ const tag=(value||"").trim().toUpperCase();
+ if(!tag){toast("Introduza um código RFID para continuar.");return;}
+ const p=products.find(x=>(x.epc||"").toUpperCase()===tag||(x.sku||"").toUpperCase()===tag);
+ if(!p){addNotification("Etiqueta não reconhecida",tag,"error");toast("Etiqueta não encontrada no inventário.");return;}
+ p.last="Agora";save();addFeed(p,"Leitura identificada");addNotification("Leitura RFID concluída",p.name+" · "+p.epc);
+ renderTable();if(input)input.value="";toast("Leitura registada: "+p.name);
+}
+function simulateRandom(){
+ const p=products[Math.floor(Math.random()*products.length)];if(!p)return;
+ scanTag(p.epc);
+}
+function openAdd(){
+ const name=prompt("Nome do artigo:");if(!name||!name.trim())return;
+ const sku=prompt("SKU / referência (ex.: ELE-007):");if(!sku||!sku.trim())return;
+ const epc=prompt("Etiqueta RFID / EPC (ex.: E200-007):");if(!epc||!epc.trim())return;
+ if(products.some(p=>p.sku.toUpperCase()===sku.trim().toUpperCase()||p.epc.toUpperCase()===epc.trim().toUpperCase())){toast("Essa referência ou etiqueta já existe.");return;}
+ const qtyRaw=prompt("Quantidade inicial:","1");if(qtyRaw===null)return;
+ const qty=parseInt(qtyRaw,10);if(!Number.isInteger(qty)||qty<0){toast("Introduza uma quantidade válida.");return;}
+ const id=products.reduce((m,p)=>Math.max(m,p.id),0)+1;
+ products.unshift({id,name:name.trim(),sku:sku.trim().toUpperCase(),epc:epc.trim().toUpperCase(),location:"Armazém A · Por definir",qty,min:3,icon:"📦",last:"Agora"});
+ save();addEvent("Artigo adicionado",name.trim()+" · "+epc.trim().toUpperCase());renderTable();toast("Artigo adicionado ao inventário.");
+}
+function adjustStock(id){
+ const p=products.find(x=>x.id===id);if(!p)return;
+ const val=prompt("Nova quantidade para "+p.name+":",String(p.qty));if(val===null)return;
+ const n=Number(val);if(!Number.isInteger(n)||n<0){toast("Introduza uma quantidade válida.");return;}
+ p.qty=n;p.last="Agora";save();addEvent("Quantidade atualizada",p.name+" · "+n+" unidades");renderTable();toast("Stock atualizado.");
+}
+function filterStatus(s){document.getElementById("statusFilter").value=s;renderTable();}
+function exportCSV(){
+ const rows=[["Nome","SKU","RFID_EPC","Localização","Quantidade","Stock mínimo","Estado","Última leitura"],...products.map(p=>[p.name,p.sku,p.epc,p.location,p.qty,p.min,stateLabel(state(p)),p.last])];
+ const csv="\uFEFF"+rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(";")).join("\r\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8;"}),url=URL.createObjectURL(blob),a=document.createElement("a");
+ a.href=url;a.download="inventario-rfid.csv";a.click();URL.revokeObjectURL(url);toast("Exportação CSV iniciada.");
+}
+
+/* MQTT — tópicos RFIDStock/status/raspberry, RFIDStock/inventory/event e RFIDStock/notifications */
+function setMqttStatus(online,label){
+ document.getElementById("mqttDot").classList.toggle("online",online);document.getElementById("mqttState").textContent=label;
+ document.getElementById("autoDot").classList.toggle("online",online);document.getElementById("autoState").textContent=online?"Ligado ao Raspberry Pi":"À espera do Raspberry Pi";
+}
+function connectMqtt(){
+ if(typeof mqtt==="undefined"){addNotification("MQTT","Biblioteca MQTT.js indisponível. Verifica a ligação à Internet.");return;}
+ const host=document.getElementById("mqttHost").value.trim(),port=document.getElementById("mqttPort").value.trim()||"9001";
+ if(!host){toast("Introduz o endereço IP do Raspberry Pi.");return;}
+ if(mqttClient)mqttClient.end(true);
+ const options={clientId:"rfidStock_"+Math.random().toString(16).slice(2,10),clean:true,connectTimeout:5000,reconnectPeriod:3000,
+ username:document.getElementById("mqttUser").value.trim()||undefined,password:document.getElementById("mqttPass").value||undefined};
+ mqttClient=mqtt.connect(`ws://${host}:${port}/mqtt`,options);
+ mqttClient.on("connect",()=>{
+  setMqttStatus(true,"Ligado ao broker MQTT");
+  mqttClient.subscribe(["RFIDStock/status/raspberry","RFIDStock/inventory/event","RFIDStock/notifications"]);
+  addNotification("MQTT","Ligação estabelecida com o broker.");
+ });
+ mqttClient.on("reconnect",()=>setMqttStatus(false,"A tentar ligar novamente..."));
+ mqttClient.on("close",()=>setMqttStatus(false,"Ligação fechada"));
+ mqttClient.on("error",err=>{setMqttStatus(false,"Erro de ligação");addNotification("Erro MQTT",err.message);});
+ mqttClient.on("message",(topic,payload)=>{
+  let data;try{data=JSON.parse(payload.toString());}catch(e){data={message:payload.toString()};}
+  if(topic==="RFIDStock/status/raspberry"){
+   if(data.cpu_percent!==undefined)document.getElementById("piCpu").textContent=Number(data.cpu_percent).toFixed(1)+"%";
+   if(data.disk_percent!==undefined)document.getElementById("piDisk").textContent=Number(data.disk_percent).toFixed(1)+"%";
+   if(data.uptime!==undefined)document.getElementById("piUptime").textContent=data.uptime;
+   setMqttStatus(true,"Raspberry Pi online");
+  }else if(topic==="RFIDStock/inventory/event"){
+   const code=(data.epc||data.tag||data.sku||"").toString().toUpperCase();
+   if(code)scanTag(code);else addNotification("Evento RFID",data.message||"Foi recebido um evento sem código EPC.");
+  }else if(topic==="RFIDStock/notifications"){
+   addNotification(data.title||"Aviso do sistema",data.message||JSON.stringify(data));
+  }
+ });
+}
+document.getElementById("mqttConnect").addEventListener("click",connectMqtt);
+document.getElementById("mqttDisconnect").addEventListener("click",()=>{if(mqttClient)mqttClient.end(true);setMqttStatus(false,"Desligado");});
+document.getElementById("mqttHost").value=localStorage.getItem("rfidStockMqttHost")||"";
+document.getElementById("mqttHost").addEventListener("change",e=>localStorage.setItem("rfidStockMqttHost",e.target.value.trim()));
+document.getElementById("btnSim").addEventListener("click",simulateRandom);
+document.getElementById("searchInput").addEventListener("keydown",e=>{if(e.key==="Escape"){e.target.value="";renderTable();}});
+renderTable();renderFeed();renderEvents();
+</script>
+<script>
+const today = new Date();
+document.getElementById("todayLabel").textContent = today.toLocaleDateString("pt-PT",{weekday:"short",day:"numeric",month:"long",year:"numeric"});
+</script>
+</body>
+</html>
